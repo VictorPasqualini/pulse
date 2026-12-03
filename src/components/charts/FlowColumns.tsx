@@ -1,7 +1,7 @@
 "use client";
 
 import { flow } from "@/lib/palette";
-import { brl, brlCompact } from "@/lib/money";
+import { brl } from "@/lib/money";
 import { monthLabel } from "@/lib/dates";
 import type { MonthTotals } from "@/lib/metrics";
 import {
@@ -28,19 +28,34 @@ import {
 const PAD = { top: 14, right: 6, bottom: 24, left: 44 };
 const HEIGHT = 236;
 
-export function FlowColumns({ series, emphasis }: { series: MonthTotals[]; emphasis?: string }) {
+/** Only income, expense and net are read; the other MonthTotals fields are ignored. */
+export type FlowPoint = Pick<MonthTotals, "key" | "income" | "expense" | "net">;
+
+export function FlowColumns({
+  series,
+  emphasis,
+  inLabel = "Entradas",
+  outLabel = "Saídas",
+}: {
+  series: FlowPoint[];
+  emphasis?: string;
+  inLabel?: string;
+  outLabel?: string;
+}) {
   const [ref, width] = useMeasure<HTMLDivElement>();
 
   return (
     <TooltipHost>
       <div ref={ref} className="px-5 pb-4">
-        {width > 0 && <Plot series={series} emphasis={emphasis} width={width} />}
+        {width > 0 && (
+          <Plot series={series} emphasis={emphasis} width={width} inLabel={inLabel} outLabel={outLabel} />
+        )}
         {width === 0 && <div style={{ height: HEIGHT }} />}
         <Legend
           className="mt-3 pl-[44px]"
           items={[
-            { label: "Entradas", color: flow.in },
-            { label: "Saídas", color: flow.out },
+            { label: inLabel, color: flow.in },
+            { label: outLabel, color: flow.out },
           ]}
         />
       </div>
@@ -52,10 +67,14 @@ function Plot({
   series,
   emphasis,
   width,
+  inLabel,
+  outLabel,
 }: {
-  series: MonthTotals[];
+  series: FlowPoint[];
   emphasis?: string;
   width: number;
+  inLabel: string;
+  outLabel: string;
 }) {
   const tooltip = useTooltip();
   const plotWidth = Math.max(80, width - PAD.left - PAD.right);
@@ -79,7 +98,7 @@ function Plot({
       height={HEIGHT}
       viewBox={`0 0 ${width} ${HEIGHT}`}
       role="img"
-      aria-label="Entradas e saídas por mês"
+      aria-label={`${inLabel} e ${outLabel.toLowerCase()} por mês`}
       className="block"
     >
       <Grid ticks={ticks} scale={y} width={width - PAD.right} left={PAD.left} />
@@ -113,21 +132,17 @@ function Plot({
               y={PAD.top}
               width={band}
               height={plotHeight}
-              label={`${monthLabel(month.key, "long")}: entradas ${brl(month.income)}, saídas ${brl(month.expense)}`}
+              label={`${monthLabel(month.key, "long")}: ${inLabel.toLowerCase()} ${brl(month.income)}, ${outLabel.toLowerCase()} ${brl(month.expense)}`}
               onEnter={() =>
                 tooltip.show({
                   x: center,
                   y: Math.min(y(month.income), y(month.expense)),
                   title: monthLabel(month.key, "long"),
                   rows: [
-                    { label: "Entradas", value: brl(month.income), color: flow.in },
-                    { label: "Saídas", value: brl(month.expense), color: flow.out },
+                    { label: inLabel, value: brl(month.income), color: flow.in },
+                    { label: outLabel, value: brl(month.expense), color: flow.out },
                     { label: "Saldo", value: brl(month.net), muted: true },
                   ],
-                  note:
-                    month.contrib > 0 || month.yield !== 0
-                      ? `Investimentos no mês: ${brlCompact(month.contrib)} aportados`
-                      : undefined,
                 })
               }
               onLeave={tooltip.hide}

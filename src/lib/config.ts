@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { ColumnMap, PulseConfig, Rules } from "@/lib/types";
+import type { ColumnMap, PulseConfig, Rules, SavingsBox } from "@/lib/types";
 import { DEFAULT_RULES } from "@/lib/classify";
 
 /**
@@ -21,13 +21,18 @@ export const DEFAULT_CONFIG: PulseConfig = {
   headerRow: null,
   columns: {},
   rules: DEFAULT_RULES,
+  savings: [],
+  savingsUpdatedAt: null,
   updatedAt: null,
 };
 
-let cached: PulseConfig | null = null;
+// Shared through globalThis for the same reason as the dataset cache in source.ts:
+// the sync route and the pages may hold separate instances of this module.
+const store = globalThis as typeof globalThis & { __pulseConfig?: PulseConfig | null };
 
 export async function readConfig(): Promise<PulseConfig> {
-  if (cached) return cached;
+  if (store.__pulseConfig) return store.__pulseConfig;
+  let cached: PulseConfig;
 
   const fromEnv = process.env.PULSE_SOURCE_URL?.trim();
 
@@ -38,6 +43,7 @@ export async function readConfig(): Promise<PulseConfig> {
     cached = reconcile({}, fromEnv);
   }
 
+  store.__pulseConfig = cached;
   return cached;
 }
 
@@ -48,12 +54,13 @@ export async function writeConfig(patch: Partial<PulseConfig>): Promise<PulseCon
     ...patch,
     columns: patch.columns ? sanitizeColumns(patch.columns) : current.columns,
     rules: patch.rules ? sanitizeRules(patch.rules) : current.rules,
+    savings: patch.savings ? sanitizeSavings(patch.savings) : current.savings,
     updatedAt: new Date().toISOString(),
   };
 
   await mkdir(DIR, { recursive: true });
   await writeFile(FILE, JSON.stringify({ ...next, rules: pruneRules(next.rules) }, null, 2) + "\n", "utf8");
-  cached = next;
+  store.__pulseConfig = next;
   return next;
 }
 
@@ -79,7 +86,7 @@ function pruneRules(rules: Rules): Partial<Rules> {
 
 /** Drop the in-process cache — used by the config form after a save. */
 export function invalidateConfig(): void {
-  cached = null;
+  store.__pulseConfig = null;
 }
 
 function reconcile(stored: Partial<PulseConfig>, envSourceUrl?: string): PulseConfig {
@@ -93,6 +100,8 @@ function reconcile(stored: Partial<PulseConfig>, envSourceUrl?: string): PulseCo
     columns: sanitizeColumns(stored.columns ?? {}),
     // Each missing list falls back to its default; see pruneRules.
     rules: sanitizeRules(stored.rules ?? {}),
+    savings: sanitizeSavings(stored.savings ?? []),
+    savingsUpdatedAt: stored.savingsUpdatedAt ?? null,
     updatedAt: stored.updatedAt ?? null,
   };
 }
@@ -103,6 +112,18 @@ function sanitizeColumns(columns: ColumnMap): ColumnMap {
     if (typeof header === "string") out[field as keyof ColumnMap] = header.trim();
   }
   return out;
+}
+
+function sanitizeSavings(boxes: unknown): SavingsBox[] {
+  if (!Array.isArray(boxes)) return [];
+  const out: SavingsBox[] = [];
+  for (const box of boxes) {
+    const amount = Number((box as Partial<SavingsBox>)?.amount);
+    if (!Number.isFinite(amount) || amount < 0) continue;
+    const name = String((box as Partial<SavingsBox>)?.name ?? "").trim();
+    out.push({ name: name || `Cofrinho ${out.length + 1}`, amount: Math.round(amount * 100) / 100 });
+  }
+  return out.slice(0, 50);
 }
 
 function sanitizeRules(rules: Partial<Rules>): Rules {
@@ -121,6 +142,8 @@ function sanitizeRules(rules: Partial<Rules>): Rules {
     withdrawTerms: list(rules.withdrawTerms, DEFAULT_RULES.withdrawTerms),
     creditTerms: list(rules.creditTerms, DEFAULT_RULES.creditTerms),
     ignoredSegments: list(rules.ignoredSegments, DEFAULT_RULES.ignoredSegments),
+    incomeSegments: list(rules.incomeSegments, DEFAULT_RULES.incomeSegments),
+    fixedIncomeTerms: list(rules.fixedIncomeTerms, DEFAULT_RULES.fixedIncomeTerms),
   };
 }
 

@@ -37,7 +37,10 @@ pagamento e conta.
 
 | Rota | O que mostra |
 | --- | --- |
-| `/` | Painel do mês: saldo, entradas, saídas, aportes; entradas × saídas por mês; gastos por segmento; gastos por semana; resultado mensal; cartão de crédito; maiores saídas |
+| `/` | Painel do mês, pela data de pagamento: ganho (só os segmentos de ganho, por padrão `salario`), gasto líquido e saldo; ganho × gasto por mês; gasto por segmento com o que voltou (estornos, reembolsos, ajuda); segmentos mês a mês. Investimentos ficam fora |
+| `/semanas` | O mês em semanas (segunda a domingo), pela data da compra: gasto por semana, por segmento no mês e segmentos semana a semana |
+| `/planejamento` | Metade do ganho guardada, a outra metade disponível para o mês; gasto por segmento contra o disponível; quanto foi para a sobra ou saiu dela, mês a mês, com a sobra acumulada |
+| `/metas` | Meta de guardar 50% de tudo que foi recebido nas abas `clt`, `mei` e `me` (valor líquido). O guardado é o que está aplicado em renda fixa hoje (aportes menos resgates de cada aplicação, nunca abaixo de zero) mais os cofrinhos, digitados na própria tela e salvos em `.pulse/config.json`; FIIs, ações e cripto ficam fora. Mostra o total, a posição no fim de cada ano contra a meta acumulada e cada aplicação |
 | `/investimentos` | Posição acumulada, total aportado, rendimento acumulado, retorno sobre o aporte, ganho/perda por mês, melhor e pior mês, e a carteira por ativo |
 | `/cartoes` | Fatura do mês, participação nas saídas, maior cartão, ticket médio, gasto por cartão e por segmento, e a fatura mês a mês |
 | `/lancamentos` | A tabela completa, filtrável por mês, segmento, tipo e busca livre — e a lista de linhas que o leitor não conseguiu interpretar |

@@ -7,6 +7,7 @@ import { autoMap, mergeColumns } from "@/lib/mapping";
 import { normalizeRows } from "@/lib/normalize";
 import { fetchSource, SourceError } from "@/lib/onedrive";
 import { readConfig } from "@/lib/config";
+import { readEarnings } from "@/lib/earnings";
 
 /**
  * Read the sheet, turn it into transactions, hold the result briefly.
@@ -28,7 +29,11 @@ interface CacheEntry {
 }
 
 const TTL_MS = 60_000;
-let cache: CacheEntry | null = null;
+
+// Kept on globalThis because the route handler behind Atualizar and the pages can
+// load this module as separate instances; a module-level variable would leave the
+// pages on their own stale copy after a sync.
+const store = globalThis as typeof globalThis & { __pulseDataset?: CacheEntry | null };
 
 function cacheKey(config: PulseConfig): string {
   return JSON.stringify([
@@ -45,13 +50,14 @@ export async function loadDataset(options: { force?: boolean } = {}): Promise<Lo
   if (!config.sourceUrl) return { status: "unconfigured" };
 
   const key = cacheKey(config);
+  const cache = store.__pulseDataset;
   if (!options.force && cache && cache.key === key && Date.now() - cache.at < TTL_MS) {
     return { status: "ok", dataset: cache.dataset };
   }
 
   try {
     const dataset = await build(config);
-    cache = { key, at: Date.now(), dataset };
+    store.__pulseDataset = { key, at: Date.now(), dataset };
     return { status: "ok", dataset };
   } catch (error) {
     if (error instanceof SourceError) {
@@ -87,7 +93,7 @@ export async function inspectSource(config: PulseConfig): Promise<{
 
 async function build(config: PulseConfig): Promise<Dataset> {
   const file = await fetchSource(config.sourceUrl);
-  const { rows, sheets, usedSheet } = grid(file, config.sheetName);
+  const { rows, sheets, usedSheet, workbook } = grid(file, config.sheetName);
 
   const auto = autoMap(rows, config.headerRow);
   const columns = mergeColumns(auto.columns, config.columns);
@@ -114,8 +120,14 @@ async function build(config: PulseConfig): Promise<Dataset> {
     usedSheet,
   );
 
+  const { earnings, missing } = workbook
+    ? readEarnings(workbook)
+    : { earnings: [], missing: [] };
+
   return {
     transactions,
+    earnings,
+    earningsMissing: missing,
     sheets,
     usedSheet,
     columns,
@@ -129,7 +141,7 @@ async function build(config: PulseConfig): Promise<Dataset> {
 function grid(
   file: { bytes: Uint8Array; format: "xlsx" | "csv" },
   sheetName: string,
-): { rows: Cell[][]; sheets: SheetMeta[]; usedSheet: string } {
+): { rows: Cell[][]; sheets: SheetMeta[]; usedSheet: string; workbook?: Workbook } {
   if (file.format === "csv") {
     const rows = parseCSV(new TextDecoder("utf-8").decode(file.bytes));
     const name = "CSV";
@@ -153,7 +165,7 @@ function grid(
     return { name, headers: auto.headers, rowCount: Math.max(0, rows.length - auto.headerRow - 1) };
   });
 
-  return { rows, sheets, usedSheet: wanted };
+  return { rows, sheets, usedSheet: wanted, workbook };
 }
 
 /**
@@ -204,5 +216,5 @@ function pickLedgerSheet(workbook: Workbook): string {
 
 /** Drop the dataset cache so the next read hits the network. */
 export function invalidateDataset(): void {
-  cache = null;
+  store.__pulseDataset = null;
 }

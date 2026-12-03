@@ -18,6 +18,7 @@ export const metadata: Metadata = {
 
 const FIELD_ORDER: Field[] = [
   "date",
+  "purchaseDate",
   "description",
   "amount",
   "amountIn",
@@ -339,6 +340,18 @@ export default async function ConfigPage() {
             label="Segmentos a ignorar"
             hint="Transferências entre contas, saldo inicial, ajustes."
             value={config.rules.ignoredSegments}
+          />
+          <Terms
+            name="incomeSegments"
+            label="Segmentos que contam como ganho"
+            hint="Só a entrada desses segmentos é ganho no painel e no planejamento. Qualquer outra entrada (estorno, reembolso, devolução) abate o gasto do próprio segmento."
+            value={config.rules.incomeSegments}
+          />
+          <Terms
+            name="fixedIncomeTerms"
+            label="Termos de renda fixa"
+            hint="Investimentos com esses termos na descrição contam como dinheiro guardado na tela de metas. FIIs, ações e cripto ficam fora."
+            value={config.rules.fixedIncomeTerms}
           />
 
           <div className="flex items-end">

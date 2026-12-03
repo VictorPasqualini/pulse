@@ -14,7 +14,16 @@ import { FIELD_LABEL } from "@/lib/types";
 async function commit(patch: Parameters<typeof writeConfig>[0]) {
   await writeConfig(patch);
   invalidateDataset();
-  for (const path of ["/", "/investimentos", "/cartoes", "/lancamentos", "/configuracao"]) {
+  for (const path of [
+    "/",
+    "/semanas",
+    "/planejamento",
+    "/metas",
+    "/investimentos",
+    "/cartoes",
+    "/lancamentos",
+    "/configuracao",
+  ]) {
     revalidatePath(path);
   }
 }
@@ -59,6 +68,8 @@ export async function saveRules(formData: FormData): Promise<void> {
       withdrawTerms: pick("withdrawTerms"),
       creditTerms: pick("creditTerms"),
       ignoredSegments: pick("ignoredSegments"),
+      incomeSegments: pick("incomeSegments"),
+      fixedIncomeTerms: pick("fixedIncomeTerms"),
     },
   });
 }

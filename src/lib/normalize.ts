@@ -58,6 +58,7 @@ export function normalizeRows(
     }
     if (resolved.amount === 0) continue;
 
+    const purchaseDate = parseDate(at(row, columns.purchaseDate)) ?? iso;
     const description = str(at(row, columns.description));
     const rawSegment = str(at(row, columns.segment));
     const segment = rawSegment || NO_SEGMENT;
@@ -85,6 +86,7 @@ export function normalizeRows(
     transactions.push({
       id: `${sheetName}:${line}`,
       date: iso,
+      purchaseDate,
       description,
       amount: resolved.amount,
       flow: resolved.flow,

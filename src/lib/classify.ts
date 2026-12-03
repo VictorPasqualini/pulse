@@ -34,6 +34,23 @@ export const DEFAULT_RULES: Rules = {
   withdrawTerms: ["resgate", "resgates", "retirada", "saque", "venda", "liquidacao", "vencimento"],
   creditTerms: ["credito", "cartao", "fatura", "card", "parcelado", "parcelamento"],
   ignoredSegments: ["transferencia", "transferencia entre contas", "saldo inicial", "ajuste"],
+  incomeSegments: ["salario"],
+  fixedIncomeTerms: [
+    "renda fixa",
+    "cdb",
+    "lca",
+    "lci",
+    "ccb",
+    "cri",
+    "cra",
+    "debenture",
+    "tesouro",
+    "selic",
+    "ipca",
+    "prefixado",
+    "poupanca",
+    "j&f",
+  ],
 };
 
 export interface ClassifyInput {

@@ -25,6 +25,11 @@ const SIGNALS: Record<Field, Signals> = {
     strong: ["data lancamento", "data do lancamento", "data compra", "competencia", "vencimento"],
     weak: ["dt", "quando", "periodo"],
   },
+  purchaseDate: {
+    exact: ["data compra", "data da compra", "data de compra", "dia da compra"],
+    strong: ["compra", "data transacao", "data da transacao"],
+    weak: [],
+  },
   description: {
     exact: ["descricao", "description", "historico", "lancamento", "item"],
     strong: ["descricao do lancamento", "detalhe", "detalhes", "memo", "titulo", "estabelecimento"],
@@ -104,6 +109,7 @@ const SIGNALS: Record<Field, Signals> = {
 
 /** Fields that never win by a weak signal alone — too easy to grab a stray column. */
 const STRICT: ReadonlySet<Field> = new Set([
+  "purchaseDate",
   "installment",
   "installmentTotal",
   "note",
@@ -217,6 +223,12 @@ export function autoMap(rows: Cell[][], pinnedHeaderRow?: number | null): AutoMa
       columns.amount = numeric;
       takenHeaders.add(numeric);
     }
+  }
+  // A sheet whose only date is "data compra" must still have a date: the purchase
+  // date field is a refinement, never a reason to lose the main one.
+  if (!columns.date && columns.purchaseDate) {
+    columns.date = columns.purchaseDate;
+    delete columns.purchaseDate;
   }
   if (!columns.date) {
     const dateish = guessDateColumn(rows, headerRow, headers, takenHeaders);

@@ -37,6 +37,37 @@ const ITEMS: Item[] = [
     ),
   },
   {
+    href: "/semanas",
+    label: "Semanas",
+    icon: (
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden {...stroke}>
+        <rect x="2" y="3" width="12" height="11" rx="1.8" />
+        <path d="M2 6.5h12M5.3 1.8v2.4M10.7 1.8v2.4M4.8 9.3h6.4M4.8 11.6h3.6" />
+      </svg>
+    ),
+  },
+  {
+    href: "/planejamento",
+    label: "Planejamento",
+    icon: (
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden {...stroke}>
+        <circle cx="8" cy="8" r="5.8" />
+        <path d="M8 2.2V8h5.8" />
+      </svg>
+    ),
+  },
+  {
+    href: "/metas",
+    label: "Metas",
+    icon: (
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden {...stroke}>
+        <circle cx="8" cy="8" r="5.8" />
+        <circle cx="8" cy="8" r="3" />
+        <circle cx="8" cy="8" r="0.6" />
+      </svg>
+    ),
+  },
+  {
     href: "/investimentos",
     label: "Investimentos",
     icon: (
